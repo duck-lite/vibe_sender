@@ -8,3 +8,5 @@ coverage/
 *.log
 .env*
 !.env.example
+release/
+*.rar

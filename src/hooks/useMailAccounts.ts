@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { listMailAccounts, saveMailAccount } from '../lib/mail';
+import { useI18n } from '../lib/i18n';
 import type { MailAccount, MailAccountInput } from '../types/mail';
 
 export function useMailAccounts() {
+  const { t } = useI18n();
   const [accounts, setAccounts] = useState<MailAccount[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -15,7 +17,7 @@ export function useMailAccounts() {
       setError(null);
     } catch (loadError) {
       console.error(loadError);
-      setError('Unable to load mail accounts.');
+      setError(t('loadMailAccountsFailed'));
     } finally {
       setIsLoading(false);
     }

@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { listDrafts, saveDraft } from '../lib/drafts';
+import { useI18n } from '../lib/i18n';
 import type { MailDraft, MailDraftInput } from '../types/draft';
 
 export function useDrafts() {
+  const { t } = useI18n();
   const [drafts, setDrafts] = useState<MailDraft[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -15,7 +17,7 @@ export function useDrafts() {
       setError(null);
     } catch (loadError) {
       console.error(loadError);
-      setError('Unable to load drafts.');
+      setError(t('loadDraftsFailed'));
     } finally {
       setIsLoading(false);
     }

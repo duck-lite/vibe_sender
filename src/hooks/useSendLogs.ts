@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { listSendLogs } from '../lib/mail';
+import { useI18n } from '../lib/i18n';
 import type { SendLog } from '../types/mail';
 
 export function useSendLogs() {
+  const { t } = useI18n();
   const [logs, setLogs] = useState<SendLog[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -15,7 +17,7 @@ export function useSendLogs() {
       setError(null);
     } catch (loadError) {
       console.error(loadError);
-      setError('Unable to load send logs.');
+      setError(t('loadSendLogsFailed'));
     } finally {
       setIsLoading(false);
     }

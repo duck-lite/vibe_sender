@@ -1,20 +1,45 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# Vibe Sender
 
-# Run and deploy your AI Studio app
+使用预览
 
-This contains everything you need to run your app locally.
+## 管理老师
 
-View your app in AI Studio: https://ai.studio/apps/17fa8435-77d1-4cb4-b3f2-c133bb414365
+![image-20260425112441775](https://duck-lite.oss-cn-beijing.aliyuncs.com/img/image-20260425112441775.png)
 
-## Run Locally
+## 发送邮件
 
-**Prerequisites:**  Node.js
+![image-20260425112609312](https://duck-lite.oss-cn-beijing.aliyuncs.com/img/image-20260425112609312.png)
+
+## 设置模版
+
+![image-20260425112731015](https://duck-lite.oss-cn-beijing.aliyuncs.com/img/image-20260425112731015.png)
 
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+
+本项目是一个 `React + Vite + Electron` 的保研邮件管理工具，支持：
+
+- 老师信息与时间线管理
+- 草稿与模板
+- 导出陶瓷的记录
+- 163邮箱 SMTP 桌面端真实发送
+- ~~AI 助手生成 / 改写 / 建议~~
+- ~~设置页配置 `Gemini` 或 `ChatGPT / OpenAI` API~~
+
+网易SMTP码授权教程:
+
+1. 打开网易邮箱设置,点击设置,选择SMTP
+
+![](https://duck-lite.oss-cn-beijing.aliyuncs.com/img/image-20260425110607288.png)
+
+
+
+2. 找到新增授权密码,新增授权
+
+![image-20260425110718426](https://duck-lite.oss-cn-beijing.aliyuncs.com/img/image-20260425110718426.png)
+
+
+
+3. vibe_sender中左侧点击设置,下滑找到添加邮箱账号,保存
+
+![image-20260425110846053](https://duck-lite.oss-cn-beijing.aliyuncs.com/img/image-20260425110846053.png)
+

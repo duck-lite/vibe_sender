@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react';
 import {
   createProfessor,
+  importProfessors,
   listProfessors,
+  markProfessorEmailSent,
   purgeProfessor,
   restoreProfessor,
   trashProfessor,
   updateProfessor,
 } from '../lib/professors';
+import { useI18n } from '../lib/i18n';
 import type { Professor, ProfessorDraft } from '../types/professor';
 
 export function useProfessorDirectory() {
+  const { t } = useI18n();
   const [professors, setProfessors] = useState<Professor[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -22,7 +26,7 @@ export function useProfessorDirectory() {
       setError(null);
     } catch (loadError) {
       console.error(loadError);
-      setError('Unable to load professor records.');
+      setError(t('loadProfessorRecordsFailed'));
     } finally {
       setIsLoading(false);
     }
@@ -57,6 +61,18 @@ export function useProfessorDirectory() {
     await refresh();
   };
 
+  const importRecords = async (drafts: ProfessorDraft[]) => {
+    const result = await importProfessors(drafts);
+    await refresh();
+    return result;
+  };
+
+  const markMailSent = async (id: string, sentAt?: string) => {
+    const result = await markProfessorEmailSent(id, sentAt);
+    await refresh();
+    return result;
+  };
+
   return {
     professors,
     isLoading,
@@ -67,5 +83,7 @@ export function useProfessorDirectory() {
     moveToTrash,
     restore,
     purge,
+    importRecords,
+    markMailSent,
   };
 }

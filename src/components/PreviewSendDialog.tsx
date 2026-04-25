@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, MailCheck, Send, X } from 'lucide-react';
+import { AlertCircle, MailCheck, Paperclip, Send, X } from 'lucide-react';
 import { useMailAccounts } from '../hooks/useMailAccounts';
+import { useI18n } from '../lib/i18n';
 import { getDefaultMailAccount, sendEmail } from '../lib/mail';
 import { isDesktopRuntime } from '../lib/desktop';
+import type { MailAttachment } from '../types/mail';
 import type { Professor } from '../types/professor';
 
 interface PreviewSendDialogProps {
@@ -10,7 +12,9 @@ interface PreviewSendDialogProps {
   professor: Professor | null;
   subject: string;
   body: string;
+  attachments: MailAttachment[];
   onClose: () => void;
+  onProfessorMailSent: (id: string) => Promise<void>;
 }
 
 export function PreviewSendDialog({
@@ -18,12 +22,16 @@ export function PreviewSendDialog({
   professor,
   subject,
   body,
+  attachments,
   onClose,
+  onProfessorMailSent,
 }: PreviewSendDialogProps) {
+  const { locale, t } = useI18n();
   const { accounts, isLoading, error } = useMailAccounts();
   const [selectedAccountId, setSelectedAccountId] = useState<string>('');
   const [isSending, setIsSending] = useState(false);
   const [result, setResult] = useState<string | null>(null);
+  const [resultTone, setResultTone] = useState<'success' | 'failed' | null>(null);
   const desktopReady = isDesktopRuntime();
 
   const defaultAccount = useMemo(() => getDefaultMailAccount(accounts), [accounts]);
@@ -36,6 +44,7 @@ export function PreviewSendDialog({
 
     setSelectedAccountId(defaultAccount?.id ?? '');
     setResult(null);
+    setResultTone(null);
   }, [defaultAccount?.id, open]);
 
   if (!open) {
@@ -55,16 +64,21 @@ export function PreviewSendDialog({
 
     setIsSending(true);
     setResult(null);
+    setResultTone(null);
     try {
       await sendEmail({
         accountId: selectedAccount.id,
         to: professor.email,
         subject: subject.trim(),
         body,
+        attachments,
       });
-      setResult('Email sent successfully.');
+      await onProfessorMailSent(professor.id);
+      setResult(t('emailSentSuccessfully'));
+      setResultTone('success');
     } catch (sendError) {
-      setResult(sendError instanceof Error ? sendError.message : 'Failed to send email.');
+      setResult(sendError instanceof Error ? sendError.message : t('failedToSendEmail'));
+      setResultTone('failed');
     } finally {
       setIsSending(false);
     }
@@ -75,9 +89,9 @@ export function PreviewSendDialog({
       <div className="w-full max-w-4xl rounded-[2rem] bg-white shadow-2xl shadow-stone-900/15">
         <div className="flex items-start justify-between border-b border-stone-100 px-8 py-6">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-stone-400">Preview & Send</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-stone-400">{t('previewAndSend')}</p>
             <h2 className="mt-2 text-2xl font-semibold tracking-tight text-stone-900">
-              {professor ? `Send to ${professor.name}` : 'Select a professor first'}
+              {professor ? t('sendTo', { name: professor.name }) : t('selectProfessorFirst')}
             </h2>
           </div>
           <button onClick={onClose} className="rounded-full p-2 text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-700">
@@ -89,13 +103,13 @@ export function PreviewSendDialog({
           <div className="border-b border-stone-100 px-8 py-6 lg:border-b-0 lg:border-r">
             <div className="space-y-4 rounded-[2rem] border border-stone-200 bg-stone-50 p-5">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-stone-400">From Account</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-stone-400">{t('fromAccount')}</p>
                 {error && <p className="mt-2 text-sm text-rose-700">{error}</p>}
                 {isLoading ? (
-                  <p className="mt-3 text-sm text-stone-400">Loading accounts...</p>
+                  <p className="mt-3 text-sm text-stone-400">{t('loadingAccounts')}</p>
                 ) : accounts.length === 0 ? (
                   <p className="mt-3 text-sm leading-6 text-stone-500">
-                    No SMTP account configured yet. Add your 163 mailbox in Settings before sending.
+                    {t('noSmtpAccount')}
                   </p>
                 ) : (
                   <select
@@ -105,7 +119,7 @@ export function PreviewSendDialog({
                   >
                     {accounts.map((account) => (
                       <option key={account.id} value={account.id}>
-                        {account.email}{account.isDefault ? ' (Default)' : ''}
+                        {account.email}{account.isDefault ? ` (${t('defaultBadge')})` : ''}
                       </option>
                     ))}
                   </select>
@@ -113,13 +127,35 @@ export function PreviewSendDialog({
               </div>
 
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-stone-400">Recipient</p>
-                <p className="mt-3 text-sm text-stone-700">{professor?.email || 'No professor email selected'}</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-stone-400">{t('recipient')}</p>
+                <p className="mt-3 text-sm text-stone-700">{professor?.email || t('noProfessorEmail')}</p>
+              </div>
+
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-stone-400">{t('attachmentsForSend')}</p>
+                {attachments.length === 0 ? (
+                  <p className="mt-3 text-sm text-stone-500">{t('noEmailAttachments')}</p>
+                ) : (
+                  <div className="mt-3 space-y-2">
+                    {attachments.map((attachment, index) => (
+                      <div key={`${attachment.name}-${index}`} className="flex items-center gap-2 rounded-2xl border border-stone-200 bg-white px-4 py-3 text-sm text-stone-700">
+                        <Paperclip className="h-4 w-4 text-stone-400" />
+                        <span className="truncate">{attachment.name}</span>
+                      </div>
+                    ))}
+                    <p className="text-xs text-stone-400">
+                      {t('attachmentCount', {
+                        count: attachments.length,
+                        suffix: locale === 'en' && attachments.length === 1 ? '' : 's',
+                      })}
+                    </p>
+                  </div>
+                )}
               </div>
 
               {!desktopReady && (
                 <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-800">
-                  Desktop runtime is required for actual SMTP sending. Web mode supports preview only.
+                  {t('desktopRequired')}
                 </div>
               )}
 
@@ -128,17 +164,17 @@ export function PreviewSendDialog({
                   <div className="flex items-start gap-2">
                     <AlertCircle className="mt-0.5 h-4 w-4" />
                     <div>
-                      {missingRecipient && <p>A professor email is required.</p>}
-                      {missingAccount && <p>A configured 163 SMTP account is required.</p>}
-                      {missingSubject && <p>The subject cannot be empty.</p>}
-                      {missingBody && <p>The email body cannot be empty.</p>}
+                      {missingRecipient && <p>{t('professorEmailRequired')}</p>}
+                      {missingAccount && <p>{t('configuredAccountRequired')}</p>}
+                      {missingSubject && <p>{t('subjectRequired')}</p>}
+                      {missingBody && <p>{t('bodyRequired')}</p>}
                     </div>
                   </div>
                 </div>
               )}
 
               {result && (
-                <div className={`rounded-2xl px-4 py-3 text-sm ${result.includes('success') ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
+                <div className={`rounded-2xl px-4 py-3 text-sm ${resultTone === 'success' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
                   {result}
                 </div>
               )}
@@ -149,7 +185,7 @@ export function PreviewSendDialog({
                 className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-ink px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isSending ? <MailCheck className="h-4 w-4" /> : <Send className="h-4 w-4" />}
-                <span>{isSending ? 'Sending...' : 'Send now'}</span>
+                <span>{isSending ? t('sendingNow') : t('sendNow')}</span>
               </button>
             </div>
           </div>
@@ -157,11 +193,11 @@ export function PreviewSendDialog({
           <div className="px-8 py-6">
             <div className="rounded-[2rem] border border-stone-200 bg-white shadow-sm">
               <div className="border-b border-stone-100 px-6 py-4">
-                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-stone-400">Subject</p>
-                <p className="mt-2 text-lg font-semibold tracking-tight text-stone-900">{subject || 'No subject yet'}</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-stone-400">{t('subject')}</p>
+                <p className="mt-2 text-lg font-semibold tracking-tight text-stone-900">{subject || t('noSubjectYet')}</p>
               </div>
               <div className="max-h-[420px] overflow-y-auto px-6 py-5">
-                <pre className="whitespace-pre-wrap font-sans text-sm leading-7 text-stone-700">{body || 'No body yet'}</pre>
+                <pre className="whitespace-pre-wrap font-sans text-sm leading-7 text-stone-700">{body || t('noBodyYet')}</pre>
               </div>
             </div>
           </div>

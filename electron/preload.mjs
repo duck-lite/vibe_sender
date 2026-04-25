@@ -12,12 +12,18 @@ contextBridge.exposeInMainWorld('vibe', {
     restore: (id) => ipcRenderer.invoke('professors:restore', id),
     purge: (id) => ipcRenderer.invoke('professors:purge', id),
   },
+  profile: {
+    get: () => ipcRenderer.invoke('profile:get'),
+    save: (input) => ipcRenderer.invoke('profile:save', input),
+  },
   timeline: {
     list: (professorId) => ipcRenderer.invoke('timeline:list', professorId),
     create: (draft) => ipcRenderer.invoke('timeline:create', draft),
   },
   templates: {
     list: () => ipcRenderer.invoke('templates:list'),
+    save: (id, input) => ipcRenderer.invoke('templates:save', id, input),
+    delete: (id) => ipcRenderer.invoke('templates:delete', id),
   },
   drafts: {
     list: () => ipcRenderer.invoke('drafts:list'),
@@ -30,5 +36,16 @@ contextBridge.exposeInMainWorld('vibe', {
   mail: {
     send: (payload) => ipcRenderer.invoke('mail:send', payload),
     listLogs: () => ipcRenderer.invoke('mail:logs'),
+  },
+  ai: {
+    getSettings: () => ipcRenderer.invoke('ai:get-settings'),
+    saveSettings: (input) => ipcRenderer.invoke('ai:save-settings', input),
+    setActiveConfig: (id) => ipcRenderer.invoke('ai:set-active-config', id),
+    deleteConfig: (id) => ipcRenderer.invoke('ai:delete-config', id),
+    testSettings: (input) => ipcRenderer.invoke('ai:test-settings', input),
+    generateDraft: (input) => ipcRenderer.invoke('ai:generate-draft', input),
+    iterateSelection: (input) => ipcRenderer.invoke('ai:iterate-selection', input),
+    getFeedback: (input) => ipcRenderer.invoke('ai:get-feedback', input),
+    chat: (input) => ipcRenderer.invoke('ai:chat', input),
   },
 });

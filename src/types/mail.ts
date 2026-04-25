@@ -22,11 +22,19 @@ export interface MailAccountInput {
   authorizationCode: string;
 }
 
+export interface MailAttachment {
+  name: string;
+  mimeType: string;
+  contentBase64: string;
+  size: number;
+}
+
 export interface SendEmailPayload {
   accountId: string;
   to: string;
   subject: string;
   body: string;
+  attachments?: MailAttachment[];
 }
 
 export interface SendLog {

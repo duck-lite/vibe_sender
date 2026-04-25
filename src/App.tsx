@@ -1,16 +1,16 @@
-import { startTransition, useEffect, useMemo, useState, type ChangeEvent } from 'react';
+import { startTransition, useState, type ChangeEvent } from 'react';
 import { AppSidebar, type Attachment } from './components/AppSidebar';
-import { FollowUpReminder } from './components/FollowUpReminder';
 import { ThoughtPartner } from './components/ThoughtPartner';
 import { useProfessorDirectory } from './hooks/useProfessorDirectory';
 import { createTimelineEvent } from './lib/timeline';
 import { EditorPage } from './pages/EditorPage';
 import { ProfessorDirectoryPage } from './pages/ProfessorDirectoryPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { TemplatesPage } from './pages/TemplatesPage';
 import type { Professor, ProfessorDraft } from './types/professor';
 import type { TimelineEventDraft } from './types/timeline';
 
-type View = 'editor' | 'contacts' | 'trash' | 'settings';
+type View = 'editor' | 'contacts' | 'trash' | 'templates' | 'settings';
 
 export default function App() {
   const [view, setView] = useState<View>('editor');
@@ -18,30 +18,9 @@ export default function App() {
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [text, setText] = useState('');
   const [draftPrompt, setDraftPrompt] = useState('');
-  const [feedback, setFeedback] = useState<string[]>([]);
   const [editorSessionKey, setEditorSessionKey] = useState(0);
-  const [showReminder, setShowReminder] = useState(false);
-  const [reminderInitialized, setReminderInitialized] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(true);
   const professorDirectory = useProfessorDirectory();
-
-  const activeProfessors = useMemo(
-    () => professorDirectory.professors.filter((professor) => !professor.deletedAt),
-    [professorDirectory.professors],
-  );
-
-  useEffect(() => {
-    if (professorDirectory.isLoading || reminderInitialized) {
-      return;
-    }
-
-    const todayKey = new Date().toISOString().slice(0, 10);
-    const hasFollowUp = activeProfessors.some(
-      (professor) => professor.followUpDate && professor.followUpDate.slice(0, 10) <= todayKey,
-    );
-
-    setShowReminder(hasFollowUp);
-    setReminderInitialized(true);
-  }, [activeProfessors, professorDirectory.isLoading, reminderInitialized]);
 
   const handleFileUpload = (event: ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
@@ -63,7 +42,6 @@ export default function App() {
     setSelectedProfessor(professor);
     setDraftPrompt('');
     setText('');
-    setFeedback([]);
     setEditorSessionKey((current) => current + 1);
     startTransition(() => setView('editor'));
   };
@@ -117,14 +95,13 @@ export default function App() {
       title: professor.title,
       school: professor.school,
       email: professor.email,
-      country: professor.country,
+      homepage: professor.homepage,
       researchArea: professor.researchArea,
-      applicationSeason: professor.applicationSeason,
       status: nextStatus,
       tags: professor.tags,
-      notes: professor.notes,
-      followUpDate: professor.followUpDate,
+      firstContactDate: professor.firstContactDate,
       lastContactDate: nextLastContactDate,
+      notes: professor.notes,
     });
 
     if (selectedProfessor?.id === professor.id) {
@@ -138,6 +115,13 @@ export default function App() {
             }
           : null,
       );
+    }
+  };
+
+  const handleProfessorMailSent = async (id: string) => {
+    const updated = await professorDirectory.markMailSent(id);
+    if (selectedProfessor?.id === id && updated) {
+      setSelectedProfessor(updated);
     }
   };
 
@@ -163,8 +147,12 @@ export default function App() {
             draftPrompt={draftPrompt}
             onChangeDraftPrompt={setDraftPrompt}
             attachments={attachments}
-            onFeedback={setFeedback}
+            assistantOpen={assistantOpen}
+            onToggleAssistant={() => setAssistantOpen((current) => !current)}
+            onProfessorMailSent={handleProfessorMailSent}
           />
+        ) : view === 'templates' ? (
+          <TemplatesPage selectedProfessor={selectedProfessor} />
         ) : view === 'settings' ? (
           <SettingsPage />
         ) : (
@@ -180,16 +168,16 @@ export default function App() {
             onRestoreProfessor={professorDirectory.restore}
             onPurgeProfessor={professorDirectory.purge}
             onCreateTimelineEvent={handleCreateTimelineEvent}
+            onImportProfessors={professorDirectory.importRecords}
           />
         )}
       </main>
 
-      <ThoughtPartner feedback={feedback} />
-
-      {showReminder && (
-        <FollowUpReminder
-          professors={activeProfessors}
-          onClose={() => setShowReminder(false)}
+      {view === 'editor' && assistantOpen && (
+        <ThoughtPartner
+          draftText={text}
+          draftPrompt={draftPrompt}
+          selectedProfessor={selectedProfessor}
         />
       )}
     </div>

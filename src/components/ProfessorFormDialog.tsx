@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
+import { useI18n } from '../lib/i18n';
 import { PROFESSOR_STATUSES, type Professor, type ProfessorDraft } from '../types/professor';
 
 interface ProfessorFormDialogProps {
@@ -14,17 +15,17 @@ const EMPTY_DRAFT: ProfessorDraft = {
   title: '',
   school: '',
   email: '',
-  country: '',
+  homepage: '',
   researchArea: '',
-  applicationSeason: '2026 Fall',
   status: 'Pending',
   tags: [],
-  notes: '',
-  followUpDate: '',
+  firstContactDate: '',
   lastContactDate: '',
+  notes: '',
 };
 
 export function ProfessorFormDialog({ open, professor, onClose, onSubmit }: ProfessorFormDialogProps) {
+  const { getStatusLabel, t } = useI18n();
   const [draft, setDraft] = useState<ProfessorDraft>(EMPTY_DRAFT);
   const [tagInput, setTagInput] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -40,14 +41,13 @@ export function ProfessorFormDialog({ open, professor, onClose, onSubmit }: Prof
         title: professor.title,
         school: professor.school,
         email: professor.email,
-        country: professor.country,
+        homepage: professor.homepage,
         researchArea: professor.researchArea,
-        applicationSeason: professor.applicationSeason,
         status: professor.status,
         tags: professor.tags,
-        notes: professor.notes,
-        followUpDate: professor.followUpDate,
+        firstContactDate: professor.firstContactDate,
         lastContactDate: professor.lastContactDate,
+        notes: professor.notes,
       });
       setTagInput(professor.tags.join(', '));
     } else {
@@ -90,10 +90,10 @@ export function ProfessorFormDialog({ open, professor, onClose, onSubmit }: Prof
         <div className="flex items-center justify-between border-b border-stone-100 px-8 py-6">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.24em] text-stone-400">
-              {professor ? 'Edit Professor' : 'Add Professor'}
+              {professor ? t('editProfessor') : t('addProfessorTitle')}
             </p>
             <h2 className="mt-2 text-2xl font-semibold tracking-tight text-stone-900">
-              {professor ? professor.name : 'New outreach target'}
+              {professor ? professor.name : t('newOutreachTarget')}
             </h2>
           </div>
           <button onClick={onClose} className="rounded-full p-2 text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-700">
@@ -103,7 +103,7 @@ export function ProfessorFormDialog({ open, professor, onClose, onSubmit }: Prof
 
         <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-5 px-8 py-6 md:grid-cols-2">
           <label className="space-y-2">
-            <span className="text-sm font-medium text-stone-600">Name</span>
+            <span className="text-sm font-medium text-stone-600">{t('name')} <span className="text-rose-500">{t('requiredField')}</span></span>
             <input
               required
               value={draft.name}
@@ -113,7 +113,7 @@ export function ProfessorFormDialog({ open, professor, onClose, onSubmit }: Prof
           </label>
 
           <label className="space-y-2">
-            <span className="text-sm font-medium text-stone-600">Title</span>
+            <span className="text-sm font-medium text-stone-600">{t('title')}</span>
             <input
               value={draft.title}
               onChange={(event) => updateField('title', event.target.value)}
@@ -122,8 +122,9 @@ export function ProfessorFormDialog({ open, professor, onClose, onSubmit }: Prof
           </label>
 
           <label className="space-y-2">
-            <span className="text-sm font-medium text-stone-600">School</span>
+            <span className="text-sm font-medium text-stone-600">{t('school')} <span className="text-rose-500">{t('requiredField')}</span></span>
             <input
+              required
               value={draft.school}
               onChange={(event) => updateField('school', event.target.value)}
               className="w-full rounded-2xl border border-stone-200 px-4 py-3 outline-none transition-colors focus:border-accent"
@@ -131,9 +132,10 @@ export function ProfessorFormDialog({ open, professor, onClose, onSubmit }: Prof
           </label>
 
           <label className="space-y-2">
-            <span className="text-sm font-medium text-stone-600">Email</span>
+            <span className="text-sm font-medium text-stone-600">{t('email')} <span className="text-rose-500">{t('requiredField')}</span></span>
             <input
               type="email"
+              required
               value={draft.email}
               onChange={(event) => updateField('email', event.target.value)}
               className="w-full rounded-2xl border border-stone-200 px-4 py-3 outline-none transition-colors focus:border-accent"
@@ -141,25 +143,18 @@ export function ProfessorFormDialog({ open, professor, onClose, onSubmit }: Prof
           </label>
 
           <label className="space-y-2">
-            <span className="text-sm font-medium text-stone-600">Country / Region</span>
+            <span className="text-sm font-medium text-stone-600">{t('homepage')}</span>
             <input
-              value={draft.country}
-              onChange={(event) => updateField('country', event.target.value)}
+              type="url"
+              value={draft.homepage}
+              onChange={(event) => updateField('homepage', event.target.value)}
+              placeholder="https://"
               className="w-full rounded-2xl border border-stone-200 px-4 py-3 outline-none transition-colors focus:border-accent"
             />
           </label>
 
           <label className="space-y-2">
-            <span className="text-sm font-medium text-stone-600">Application Season</span>
-            <input
-              value={draft.applicationSeason}
-              onChange={(event) => updateField('applicationSeason', event.target.value)}
-              className="w-full rounded-2xl border border-stone-200 px-4 py-3 outline-none transition-colors focus:border-accent"
-            />
-          </label>
-
-          <label className="space-y-2 md:col-span-2">
-            <span className="text-sm font-medium text-stone-600">Research Area</span>
+            <span className="text-sm font-medium text-stone-600">{t('researchArea')}</span>
             <input
               value={draft.researchArea}
               onChange={(event) => updateField('researchArea', event.target.value)}
@@ -168,7 +163,7 @@ export function ProfessorFormDialog({ open, professor, onClose, onSubmit }: Prof
           </label>
 
           <label className="space-y-2">
-            <span className="text-sm font-medium text-stone-600">Status</span>
+            <span className="text-sm font-medium text-stone-600">{t('status')}</span>
             <select
               value={draft.status}
               onChange={(event) => updateField('status', event.target.value as ProfessorDraft['status'])}
@@ -176,34 +171,34 @@ export function ProfessorFormDialog({ open, professor, onClose, onSubmit }: Prof
             >
               {PROFESSOR_STATUSES.map((status) => (
                 <option key={status} value={status}>
-                  {status}
+                  {getStatusLabel(status)}
                 </option>
               ))}
             </select>
           </label>
 
           <label className="space-y-2">
-            <span className="text-sm font-medium text-stone-600">Tags</span>
+            <span className="text-sm font-medium text-stone-600">{t('tags')}</span>
             <input
               value={tagInput}
               onChange={(event) => setTagInput(event.target.value)}
-              placeholder="Dream School, Vision, Priority"
+              placeholder={t('tagsPlaceholder')}
               className="w-full rounded-2xl border border-stone-200 px-4 py-3 outline-none transition-colors focus:border-accent"
             />
           </label>
 
           <label className="space-y-2">
-            <span className="text-sm font-medium text-stone-600">Follow-Up Date</span>
+            <span className="text-sm font-medium text-stone-600">{t('firstContactDate')}</span>
             <input
               type="date"
-              value={draft.followUpDate}
-              onChange={(event) => updateField('followUpDate', event.target.value)}
+              value={draft.firstContactDate}
+              onChange={(event) => updateField('firstContactDate', event.target.value)}
               className="w-full rounded-2xl border border-stone-200 px-4 py-3 outline-none transition-colors focus:border-accent"
             />
           </label>
 
           <label className="space-y-2">
-            <span className="text-sm font-medium text-stone-600">Last Contact Date</span>
+            <span className="text-sm font-medium text-stone-600">{t('lastContactDate')}</span>
             <input
               type="date"
               value={draft.lastContactDate}
@@ -213,7 +208,7 @@ export function ProfessorFormDialog({ open, professor, onClose, onSubmit }: Prof
           </label>
 
           <label className="space-y-2 md:col-span-2">
-            <span className="text-sm font-medium text-stone-600">Notes</span>
+            <span className="text-sm font-medium text-stone-600">{t('notes')}</span>
             <textarea
               value={draft.notes}
               onChange={(event) => updateField('notes', event.target.value)}
@@ -228,14 +223,14 @@ export function ProfessorFormDialog({ open, professor, onClose, onSubmit }: Prof
               onClick={onClose}
               className="rounded-full border border-stone-200 px-5 py-2.5 text-sm font-medium text-stone-600 transition-colors hover:bg-stone-50"
             >
-              Cancel
+              {t('cancel')}
             </button>
             <button
               type="submit"
               disabled={isSaving}
               className="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {isSaving ? 'Saving...' : professor ? 'Save Changes' : 'Create Professor'}
+              {isSaving ? t('saving') : professor ? t('saveChanges') : t('createProfessor')}
             </button>
           </div>
         </form>

@@ -15,14 +15,13 @@ export interface Professor {
   title: string;
   school: string;
   email: string;
-  country: string;
+  homepage: string;
   researchArea: string;
-  applicationSeason: string;
   status: ProfessorStatus;
   tags: string[];
-  notes: string;
-  followUpDate: string;
+  firstContactDate: string;
   lastContactDate: string;
+  notes: string;
   createdAt: number;
   updatedAt: number;
   deletedAt?: number;
@@ -33,14 +32,13 @@ export interface ProfessorDraft {
   title: string;
   school: string;
   email: string;
-  country: string;
+  homepage: string;
   researchArea: string;
-  applicationSeason: string;
   status: ProfessorStatus;
   tags: string[];
-  notes: string;
-  followUpDate: string;
+  firstContactDate: string;
   lastContactDate: string;
+  notes: string;
 }
 
 export interface ProfessorFilters {

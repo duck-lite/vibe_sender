@@ -16,3 +16,9 @@ export interface DraftTemplateInput {
   body: string;
   variables: string[];
 }
+
+export interface TemplateVariableOption {
+  key: string;
+  label: string;
+  example: string;
+}

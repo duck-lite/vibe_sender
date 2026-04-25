@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { CalendarClock, Plus, X } from 'lucide-react';
+import { useI18n } from '../lib/i18n';
 import { TIMELINE_EVENT_TYPES, type TimelineEvent, type TimelineEventDraft } from '../types/timeline';
 import type { Professor } from '../types/professor';
 
@@ -37,6 +38,7 @@ export function ProfessorTimelineDrawer({
   onClose,
   onCreateEvent,
 }: ProfessorTimelineDrawerProps) {
+  const { getTimelineTypeLabel, t } = useI18n();
   const [draft, setDraft] = useState<{
     type: TimelineEventDraft['type'];
     title: string;
@@ -85,10 +87,10 @@ export function ProfessorTimelineDrawer({
       <div className="flex h-full w-full max-w-2xl flex-col border-l border-stone-200 bg-[#fcfbf8] shadow-2xl shadow-stone-400/30">
         <div className="flex items-start justify-between border-b border-stone-200 px-8 py-7">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-stone-400">Professor Timeline</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-stone-400">{t('professorTimeline')}</p>
             <h2 className="mt-2 text-3xl font-serif font-medium tracking-tight text-stone-900">{professor.name}</h2>
             <p className="mt-2 text-sm leading-6 text-stone-500">
-              {professor.school || 'School not set'} · {professor.researchArea || 'Research area not set'}
+              {professor.school || t('schoolNotSet')} · {professor.researchArea || t('researchAreaNotSet')}
             </p>
           </div>
           <button onClick={onClose} className="rounded-full p-2 text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-700">
@@ -101,7 +103,10 @@ export function ProfessorTimelineDrawer({
             <div className="mb-6 rounded-[2rem] border border-stone-200 bg-white px-5 py-4 shadow-sm">
               <div className="flex items-center gap-3 text-sm text-stone-600">
                 <CalendarClock className="h-4 w-4 text-accent" />
-                <span>{professor.followUpDate ? `Next follow-up: ${professor.followUpDate}` : 'No follow-up scheduled yet'}</span>
+                <span>{professor.firstContactDate ? t('firstContactOn', { date: professor.firstContactDate }) : t('noFirstContactDate')}</span>
+              </div>
+              <div className="mt-3 text-sm text-stone-600">
+                {professor.lastContactDate ? t('lastContactOn', { date: professor.lastContactDate }) : t('noLastContactDate')}
               </div>
               {professor.notes && <p className="mt-3 text-sm leading-6 text-stone-500">{professor.notes}</p>}
             </div>
@@ -110,12 +115,12 @@ export function ProfessorTimelineDrawer({
 
             {isLoading ? (
               <div className="rounded-[2rem] border border-dashed border-stone-200 bg-white px-6 py-16 text-center text-sm text-stone-400">
-                Loading timeline...
+                {t('loadingTimeline')}
               </div>
             ) : events.length === 0 ? (
               <div className="rounded-[2rem] border border-dashed border-stone-200 bg-white px-6 py-16 text-center">
-                <p className="text-lg font-medium text-stone-700">No timeline events yet.</p>
-                <p className="mt-2 text-sm text-stone-400">Add the first interaction record from the panel on the right.</p>
+                <p className="text-lg font-medium text-stone-700">{t('noTimelineYet')}</p>
+                <p className="mt-2 text-sm text-stone-400">{t('addFirstInteraction')}</p>
               </div>
             ) : (
               <div className="space-y-4">
@@ -127,7 +132,7 @@ export function ProfessorTimelineDrawer({
                         <h3 className="mt-2 text-lg font-semibold tracking-tight text-stone-900">{timelineEvent.title}</h3>
                       </div>
                       <span className={`rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] ${EVENT_TONE[timelineEvent.type]}`}>
-                        {timelineEvent.type}
+                        {getTimelineTypeLabel(timelineEvent.type)}
                       </span>
                     </div>
                     {timelineEvent.description && (
@@ -140,15 +145,15 @@ export function ProfessorTimelineDrawer({
           </div>
 
           <div className="overflow-y-auto px-8 py-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-stone-400">Add Event</p>
-            <h3 className="mt-2 text-2xl font-semibold tracking-tight text-stone-900">Log an interaction</h3>
+            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-stone-400">{t('addEvent')}</p>
+            <h3 className="mt-2 text-2xl font-semibold tracking-tight text-stone-900">{t('logInteraction')}</h3>
             <p className="mt-2 text-sm leading-6 text-stone-500">
-              Capture every outreach, follow-up, reply, and note so each professor has a clean local interaction history.
+              {t('timelineIntro')}
             </p>
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-4 rounded-[2rem] border border-stone-200 bg-white p-5 shadow-sm">
               <label className="block space-y-2">
-                <span className="text-sm font-medium text-stone-600">Event Type</span>
+                <span className="text-sm font-medium text-stone-600">{t('eventType')}</span>
                 <select
                   value={draft.type}
                   onChange={(event) => setDraft((current) => ({ ...current, type: event.target.value as TimelineEventDraft['type'] }))}
@@ -156,14 +161,14 @@ export function ProfessorTimelineDrawer({
                 >
                   {TIMELINE_EVENT_TYPES.map((type) => (
                     <option key={type} value={type}>
-                      {type}
+                      {getTimelineTypeLabel(type)}
                     </option>
                   ))}
                 </select>
               </label>
 
               <label className="block space-y-2">
-                <span className="text-sm font-medium text-stone-600">Title</span>
+                <span className="text-sm font-medium text-stone-600">{t('title')}</span>
                 <input
                   value={draft.title}
                   onChange={(event) => setDraft((current) => ({ ...current, title: event.target.value }))}
@@ -173,7 +178,7 @@ export function ProfessorTimelineDrawer({
               </label>
 
               <label className="block space-y-2">
-                <span className="text-sm font-medium text-stone-600">Date</span>
+                <span className="text-sm font-medium text-stone-600">{t('date')}</span>
                 <input
                   type="date"
                   value={draft.eventDate}
@@ -184,7 +189,7 @@ export function ProfessorTimelineDrawer({
               </label>
 
               <label className="block space-y-2">
-                <span className="text-sm font-medium text-stone-600">Description</span>
+                <span className="text-sm font-medium text-stone-600">{t('description')}</span>
                 <textarea
                   rows={5}
                   value={draft.description}
@@ -199,7 +204,7 @@ export function ProfessorTimelineDrawer({
                 className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-ink px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Plus className="h-4 w-4" />
-                <span>{isSubmitting ? 'Saving event...' : 'Add timeline event'}</span>
+                <span>{isSubmitting ? t('saving') : t('addTimelineEvent')}</span>
               </button>
             </form>
           </div>

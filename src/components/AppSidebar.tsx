@@ -1,5 +1,6 @@
 import type { ChangeEvent } from 'react';
 import {
+  FileStack,
   FileText,
   History,
   Plus,
@@ -9,9 +10,10 @@ import {
   Wand2,
   X,
 } from 'lucide-react';
+import { useI18n } from '../lib/i18n';
 import { cn } from '../lib/utils';
 
-type View = 'editor' | 'contacts' | 'trash' | 'settings';
+type View = 'editor' | 'contacts' | 'trash' | 'templates' | 'settings';
 
 export interface Attachment {
   name: string;
@@ -33,6 +35,8 @@ export function AppSidebar({
   onUploadFiles,
   onRemoveAttachment,
 }: AppSidebarProps) {
+  const { t } = useI18n();
+
   return (
     <aside className="w-72 border-r border-stone-200 bg-white/70 flex flex-col p-5 space-y-6 backdrop-blur-md">
       <div className="flex items-center space-x-3 px-2">
@@ -40,11 +44,10 @@ export function AppSidebar({
           <Wand2 className="w-5 h-5" />
         </div>
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-stone-400">Vibe Sender</p>
-          <p className="text-lg font-semibold tracking-tight">Desktop Draft Hub</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-stone-400">{t('appName')}</p>
+          <p className="text-lg font-semibold tracking-tight">{t('appSubtitle')}</p>
         </div>
       </div>
-
       <nav className="space-y-1">
         <button
           onClick={() => onChangeView('editor')}
@@ -55,7 +58,7 @@ export function AppSidebar({
         >
           <span className="flex items-center space-x-3">
             <FileText className="w-4 h-4" />
-            <span className="font-medium">Composer</span>
+            <span className="font-medium">{t('composer')}</span>
           </span>
           <History className={cn('w-4 h-4', view === 'editor' ? 'text-stone-300' : 'text-stone-400')} />
         </button>
@@ -67,7 +70,7 @@ export function AppSidebar({
           )}
         >
           <Users className="w-4 h-4" />
-          <span className="font-medium">Professors</span>
+          <span className="font-medium">{t('professors')}</span>
         </button>
         <button
           onClick={() => onChangeView('trash')}
@@ -77,7 +80,17 @@ export function AppSidebar({
           )}
         >
           <Trash2 className="w-4 h-4" />
-          <span className="font-medium">Recycle Bin</span>
+          <span className="font-medium">{t('recycleBin')}</span>
+        </button>
+        <button
+          onClick={() => onChangeView('templates')}
+          className={cn(
+            'w-full flex items-center space-x-3 rounded-2xl px-4 py-3 text-left transition-colors',
+            view === 'templates' ? 'bg-stone-900 text-white' : 'text-stone-600 hover:bg-stone-100',
+          )}
+        >
+          <FileStack className="w-4 h-4" />
+          <span className="font-medium">{t('templates')}</span>
         </button>
         <button
           onClick={() => onChangeView('settings')}
@@ -87,13 +100,13 @@ export function AppSidebar({
           )}
         >
           <Settings className="w-4 h-4" />
-          <span className="font-medium">Settings</span>
+          <span className="font-medium">{t('settings')}</span>
         </button>
       </nav>
 
       <section className="space-y-3">
         <div className="flex items-center justify-between px-2">
-          <h3 className="text-xs font-semibold uppercase tracking-[0.24em] text-stone-400">Context Files</h3>
+          <h3 className="text-xs font-semibold uppercase tracking-[0.24em] text-stone-400">{t('contextFiles')}</h3>
           <span className="text-xs text-stone-400">{attachments.length}</span>
         </div>
         <div className="space-y-2">
@@ -113,7 +126,7 @@ export function AppSidebar({
           ))}
           <label className="flex cursor-pointer items-center justify-center space-x-2 rounded-2xl border border-dashed border-stone-300 bg-stone-50 px-3 py-4 text-sm text-stone-500 transition-colors hover:border-accent hover:text-accent">
             <Plus className="w-4 h-4" />
-            <span>Add reference file</span>
+            <span>{t('addReferenceFile')}</span>
             <input type="file" multiple className="hidden" onChange={onUploadFiles} />
           </label>
         </div>
@@ -122,10 +135,10 @@ export function AppSidebar({
       <div className="mt-auto rounded-3xl bg-stone-900 p-4 text-white">
         <div className="flex items-center space-x-2 text-xs font-semibold uppercase tracking-[0.24em] text-stone-400">
           <Settings className="w-4 h-4" />
-          <span>Phase 1</span>
+          <span>{t('phase1')}</span>
         </div>
         <p className="mt-3 text-sm leading-relaxed text-stone-200">
-          The current milestone focuses on local professor management and a desktop-ready data boundary.
+          {t('phase1Desc')}
         </p>
       </div>
     </aside>

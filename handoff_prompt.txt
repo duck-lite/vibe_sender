@@ -1,0 +1,140 @@
+ 1. 目标
+
+  当前项目的目标是把这个保研/套磁邮件管理工具做成“可实际使用的本地桌面端”：
+
+  - 本地管理老师库、联系状态、跟进时间、时间线
+  - 在写信台里支持模板套用、手动写信、AI 辅助写信
+  - AI 使用用户自行配置的 API，支持 Gemini 和 ChatGPT / OpenAI
+  - SMTP 发信走本地 Electron 主进程，支持真实邮箱发送和附件
+  - 设置页里统一管理个人信息、邮箱账号、AI 配置
+  - 最终产出可直接运行的 Electron 桌面包，便于实际测试邮件发送
+
+  2. 已尝试方法
+
+  前面已经按这个顺序做过：
+
+  - 先阅读了根目录上下文文件，按现有仓库方向继续开发
+      - project_context.md
+      - handoff_prompt.txt
+  - 先把项目从“只能网页预览”推进到“Electron 主进程可用”
+  - 加了桌面开发启动脚本，方便本地联调
+      - start-desktop-dev.ps1
+  - AI 最初是单配置思路，后来重构成“多配置 + 激活配置”
+  - 右侧写作助手从静态建议面板改成了对话式 chatbot
+  - 打包时没有引入 electron-builder，而是采用“便携式 Electron 包”方案
+  - 打包过程中遇到过两类环境问题并已绕开：
+      - Windows 对 electron.exe 改名/删除的权限问题
+      - 在 PowerShell 打包脚本里内嵌 Vite 构建时出现 spawn EPERM
+
+  3. 关键代码/思路
+
+  核心思路是：所有真正敏感的能力都放在 Electron 主进程里，前端只通过 IPC 调用。
+
+  AI 配置与调用：
+
+  - AI 配置改成多配置结构，支持保存多个 API 配置并激活其中一个
+      - src/types/ai.ts
+  - 前端 API 封装
+      - src/lib/ai.ts
+  - 设置页 AI 管理 UI
+      - src/pages/SettingsPage.tsx
+  - Electron 主进程保存、测试、激活、删除、聊天接口
+      - electron/main.mjs
+  - preload 暴露 IPC
+      - electron/preload.mjs
+
+  AI 的关键设计：
+
+  - 支持 gemini 和 openai
+  - API Key 在 Electron 主进程里加密保存，方式与 SMTP 授权码一致
+  - 提供：
+      - 生成初稿
+      - 改写选中内容
+      - 对话式写作助手 chat
+      - 测试连接
+      - 删除配置
+  - 当前已完成“删除配置”功能
+
+  写信台：
+
+  - 写信台支持手动关闭 AI，纯手写
+  - 默认中文初稿、默认主题“保研自荐”
+  - 左侧模板可选，编辑器可套用模板
+  - 支持邮件附件上传并随 SMTP 发送
+  - 右侧助手只在写信台出现，可开关
+      - src/pages/EditorPage.tsx
+      - src/components/ThoughtPartner.tsx
+      - src/App.tsx
+      - src/lib/templates.ts
+
+  老师库：
+
+  - 新增老师时要求 姓名 / 学校 / 邮箱 必填
+  - 支持按状态筛选
+  - 支持按计划跟进时间排序
+  - 对活动老师按状态分组显示
+      - src/pages/ProfessorDirectoryPage.tsx
+
+  设置与国际化：
+
+  - 默认中文
+  - 中英文文案都已补过一轮
+      - src/lib/i18n.tsx
+
+  桌面打包：
+
+  - 增加了便携式打包脚本
+      - build-electron-portable.ps1
+  - package script
+      - package.json
+  - 当前可执行文件产物：
+      - VibeSender.exe
+
+  4. 当前问题
+
+  现在没有明显的代码阻塞，主要剩下“真实使用验证”问题，而不是“功能没做完”的问题。
+
+  当前状态：
+
+  - npm run lint 通过
+  - npm run build 通过
+  - node --check electron/main.mjs 通过
+  - 便携版 Electron 包已生成，且 exe 能启动，8 秒内未崩溃
+
+  仍未完全验证的点：
+
+  - 真实 SMTP 发信是否在你的邮箱配置下成功
+  - 附件发送在真实邮箱环境下是否完全符合预期
+  - AI 接口在你自己的 Gemini/OpenAI Key 下是否稳定可用
+  - 便携包目前是“portable 目录 + zip”，不是安装器，不含自动更新、签名、系统级安装流程
+
+  打包方案的限制：
+
+  - 当前不是 electron-builder 标准安装包
+  - 是便携运行包，适合现在快速测试，不是正式发行版
+
+  5. 接下来要做什么
+
+  开 /new 后，建议直接接着做这几件事：
+
+  1. 先运行桌面包，测试真实发信
+      - 路径：VibeSender.exe
+  2. 在设置页配置：
+      - 个人信息
+      - 163 SMTP
+      - 至少一个 AI 配置
+  3. 测试 3 条主链路
+      - 手动写信并发送
+      - 带附件发送
+      - AI 生成/聊天助手/改写
+  4. 如果发信失败，下一轮重点排查：
+      - SMTP host / port / secure 是否匹配
+      - 163 授权码是否正确
+      - nodemailer 报错文本是什么
+      - send log 是否记录到本地 store
+  5. 如果你要把它变成“真正可分发桌面产品”，下一步建议做：
+      - 接入 electron-builder
+      - 产出 Windows 安装包
+      - 设置应用图标、应用名、版本号
+      - 精简 runtime 目录
+      - 做一次真实发信回归测试

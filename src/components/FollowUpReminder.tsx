@@ -1,4 +1,5 @@
 import { BellRing, X } from 'lucide-react';
+import { useI18n } from '../lib/i18n';
 import type { Professor } from '../types/professor';
 
 interface FollowUpReminderProps {
@@ -6,14 +7,10 @@ interface FollowUpReminderProps {
   onClose: () => void;
 }
 
-function toDateKey(value: string) {
-  return new Date(value).toISOString().slice(0, 10);
-}
-
 export function FollowUpReminder({ professors, onClose }: FollowUpReminderProps) {
-  const todayKey = new Date().toISOString().slice(0, 10);
-  const dueToday = professors.filter((professor) => professor.followUpDate && toDateKey(professor.followUpDate) === todayKey);
-  const overdue = professors.filter((professor) => professor.followUpDate && toDateKey(professor.followUpDate) < todayKey);
+  const { locale, t } = useI18n();
+  const dueToday = professors.filter((professor) => professor.status === 'Follow-Up Due');
+  const overdue: Professor[] = [];
 
   if (dueToday.length === 0 && overdue.length === 0) {
     return null;
@@ -27,16 +24,21 @@ export function FollowUpReminder({ professors, onClose }: FollowUpReminderProps)
             <BellRing className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-amber-700">Follow-Up Reminder</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-amber-700">{t('followUpReminder')}</p>
             <h2 className="mt-2 text-xl font-semibold tracking-tight text-stone-900">
-              {dueToday.length > 0 ? `Today: ${dueToday.length} follow-up${dueToday.length === 1 ? '' : 's'}` : `${overdue.length} overdue outreach`}
+              {dueToday.length > 0
+                ? t('followUpToday', {
+                    count: dueToday.length,
+                    suffix: locale === 'en' && dueToday.length === 1 ? '' : 's',
+                  })
+                : t('overdueOutreach', { count: overdue.length })}
             </h2>
             <p className="mt-2 text-sm leading-6 text-stone-500">
               {dueToday.length > 0 && overdue.length > 0
-                ? `You have ${dueToday.length} professor records due today and ${overdue.length} already overdue.`
+                ? t('dueAndOverdue', { due: dueToday.length, overdue: overdue.length })
                 : dueToday.length > 0
-                  ? `You have ${dueToday.length} professor records scheduled for follow-up today.`
-                  : `You have ${overdue.length} professor records with overdue follow-up dates.`}
+                  ? t('dueOnly', { count: dueToday.length })
+                  : t('overdueOnly', { count: overdue.length })}
             </p>
           </div>
         </div>
@@ -49,13 +51,13 @@ export function FollowUpReminder({ professors, onClose }: FollowUpReminderProps)
         {dueToday.slice(0, 3).map((professor) => (
           <div key={professor.id} className="rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
             <span className="font-semibold">{professor.name}</span>
-            <span className="text-amber-700"> · {professor.school || 'School not set'} · {professor.followUpDate}</span>
+            <span className="text-amber-700"> · {professor.school || t('schoolNotSet')} · {professor.lastContactDate || t('noLastContactDate')}</span>
           </div>
         ))}
         {overdue.slice(0, Math.max(0, 3 - dueToday.length)).map((professor) => (
           <div key={professor.id} className="rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-900">
             <span className="font-semibold">{professor.name}</span>
-            <span className="text-rose-700"> · overdue since {professor.followUpDate}</span>
+            <span className="text-rose-700"> · {professor.lastContactDate || t('noLastContactDate')}</span>
           </div>
         ))}
       </div>
